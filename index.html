@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Referente TIC Ricardo Iermito">
+    <meta name="description" content="Sistema de Simulación Contable NUA - CET N° 3 General Roca">
+    <title>Sistema Contable NUA - CET N° 3</title>
+    <!-- Librerías Externas via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0f766e;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; }
+
+        header { background-color: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .header-brand { display: flex; align-items: center; gap: 1rem; }
+        .header-brand img { height: 50px; width: auto; background: white; padding: 2px; border-radius: 4px; }
+        .header-title h1 { font-size: 1.3rem; font-weight: 700; }
+        .header-title p { font-size: 0.8rem; opacity: 0.9; }
+        
+        .user-bar { background-color: #0f172a; color: white; padding: 0.5rem 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+        .user-info span { font-weight: 600; color: #60a5fa; }
+
+        nav { background-color: white; border-bottom: 1px solid var(--border); display: flex; gap: 0.5rem; padding: 0 2rem; overflow-x: auto; }
+        nav button { background: none; border: none; padding: 1rem 1.25rem; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+        nav button:hover { color: var(--primary-light); }
+        nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        main { flex: 1; padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; width: 100%; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-header-flex { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--bg-main); padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        .card h2 { font-size: 1.1rem; color: var(--primary); }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+        .form-group input, .form-group select { padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem; outline: none; }
+
+        .btn { background-color: var(--primary); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 4px; font-weight: 600; cursor: pointer; transition: background 0.2s; font-size: 0.85rem; }
+        .btn:hover { background-color: var(--primary-light); }
+        .btn-secondary { background-color: var(--secondary); }
+        .btn-warning { background-color: var(--warning); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-google { background-color: #ea4335; color: white; margin-top: 0.5rem; }
+        .btn-google:hover { background-color: #d93025; }
+        .btn-pdf { background-color: #dc2626; color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 4px; border: none; cursor: pointer; }
+
+        .pago-row, .asiento-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+
+        /* ALERTAS DE BALANCEO Y ERROR DE CARGA */
+        .balance-status { font-weight: 700; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.85rem; }
+        .balance-ok { background-color: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .balance-error { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.85rem; }
+        th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background-color: #f1f5f9; color: var(--text-main); font-weight: 600; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .auth-box { background: white; border-radius: 8px; width: 100%; max-width: 400px; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .auth-box h2 { text-align: center; color: var(--primary); margin-bottom: 1rem; }
+        .auth-link { display: block; text-align: center; font-size: 0.8rem; color: var(--primary-light); margin-top: 0.8rem; cursor: pointer; text-decoration: underline; }
+
+        footer { background-color: #0f172a; color: white; text-align: center; padding: 1.25rem; margin-top: auto; font-size: 0.8rem; }
+        footer strong { color: #60a5fa; }
+    </style>
+</head>
+<body>
+
+    <!-- MODAL AUTENTICACIÓN FIREBASE -->
+    <div id="auth-modal" class="auth-overlay">
+        <div class="auth-box">
+            <h2 id="auth-title">Acceso a la Plataforma NUA</h2>
+            <div id="auth-tabs" style="display:flex; gap:0.5rem; margin-bottom: 1rem;">
+                <button class="btn" style="flex:1;" onclick="toggleAuthMode('login')">Iniciar Sesión</button>
+                <button class="btn btn-secondary" style="flex:1;" onclick="toggleAuthMode('register')">Registrarse</button>
+            </div>
+            
+            <form id="form-auth">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>Correo Electrónico</label>
+                    <input type="email" id="auth-email" placeholder="alumno@escuela.edu.ar" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label id="lbl-password">Contraseña</label>
+                    <input type="password" id="auth-password" minlength="6" required>
+                </div>
+                
+                <button type="submit" id="auth-submit-btn" class="btn" style="width:100%;">Ingresar</button>
+                <button type="button" class="btn btn-google" style="width:100%;" onclick="ingresarConGoogle()">🌐 Acceder con Google</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ENCABEZADO INSTITUCIONAL -->
+    <header>
+        <div class="header-brand">
+            <img src="logo.png" alt="Escudo CET N° 3" onerror="this.style.display='none'">
+            <div class="header-title">
+                <h1>CET N° 3 - General Roca</h1>
+                <p>Tecnicatura en Administración y Gestión de las Organizaciones | Sistema Contable NUA</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- BARRA DE USUARIO ACTIVO Y BOTONERA DE CONTROL -->
+    <div class="user-bar">
+        <div class="user-info">Alumno / Usuario Activo: <span id="lbl-usuario-activo">-</span></div>
+        <div>
+            <button class="btn btn-danger" style="font-size:0.75rem; padding: 0.2rem 0.5rem;" onclick="reiniciarEjercicio()">🔴 Nuevo Ejercicio</button>
+            <button class="btn btn-warning" style="font-size:0.75rem; padding: 0.2rem 0.5rem;" onclick="deshacerUltimoAsiento()">↩️ Deshacer Último Asiento</button>
+            <button class="btn btn-secondary" style="font-size:0.75rem; padding: 0.2rem 0.5rem;" onclick="exportarBackupJSON()">💾 Guardar Backup (.JSON)</button>
+            <button class="btn btn-secondary" style="font-size:0.75rem; padding: 0.2rem 0.5rem;" onclick="document.getElementById('input-import').click()">📂 Cargar Backup</button>
+            <input type="file" id="input-import" style="display:none" onchange="importarBackupJSON(event)">
+            <button class="btn btn-danger" style="font-size:0.75rem; padding: 0.2rem 0.5rem; margin-left:0.5rem;" onclick="cerrarSesion()">Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <!-- NAVEGACIÓN PRINCIPAL -->
+    <nav>
+        <button class="active" onclick="switchTab(event, 'compras-ventas')">1. Compras y Ventas</button>
+        <button onclick="switchTab(event, 'asientos-manuales')">2. Asientos Manuales</button>
+        <button onclick="switchTab(event, 'diario')">3. Libro Diario</button>
+        <button onclick="switchTab(event, 'mayor')">4. Libro Mayor</button>
+        <button onclick="switchTab(event, 'balance')">5. Sumas y Saldos</button>
+        <button onclick="switchTab(event, 'plan-cuentas')">6. Plan de Cuentas</button>
+    </nav>
+
+    <main>
+        <!-- MÓDULO 1: COMPRAS Y VENTAS -->
+        <section id="compras-ventas" class="tab-content active">
+            <div class="card">
+                <h2>Carga Operativa de Comprobantes (Con CMV)</h2>
+                <form id="form-operacion">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Operación</label>
+                            <select id="tipo-operacion" onchange="alCambiarTipoOp()" required>
+                                <option value="COMPRA">Compra de Mercaderías</option>
+                                <option value="VENTA">Venta de Mercaderías</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha</label>
+                            <input type="date" id="fecha-op" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Comprobante</label>
+                            <select id="tipo-comprobante" required>
+                                <option value="Factura A">Factura A</option>
+                                <option value="Factura B">Factura B</option>
+                                <option value="Factura C">Factura C</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Neto Gravado ($)</label>
+                            <input type="number" id="monto-neto" step="0.01" min="0.01" placeholder="0.00" oninput="calcularTotalesOp()" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Alícuota IVA</label>
+                            <select id="alicuota-iva" onchange="calcularTotalesOp()" required>
+                                <option value="0.21">21% (Tasa General)</option>
+                                <option value="0.105">10.5% (Tasa Reducida)</option>
+                                <option value="0">0% / Exento</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="grp-cmv" style="display:none;">
+                            <label>Costo de Mercadería Vendida (CMV $)</label>
+                            <input type="number" id="monto-cmv" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <!-- DESGLOSE DE PAGO Y INDICADOR DE ERROR DE BALANCEO -->
+                    <div class="card" style="background: #f1f5f9; margin-top: 1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+                            <label style="font-weight:700; color:var(--primary); font-size:0.85rem;">Medios de Pago / Cobro</label>
+                            <button type="button" class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size:0.75rem;" onclick="agregarFilaPago()">+ Agregar Medio</button>
+                        </div>
+                        <div id="contenedor-pagos"></div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem;">
+                            <div id="status-op-balance" class="balance-status balance-ok">✔ Medios de pago balanceados</div>
+                            <div style="font-size: 0.85rem; font-weight: 600;">
+                                Total Medios: <span id="lbl-total-pagos">$0.00</span> | Total Operación: <span id="lbl-total-op">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn" style="width: 100%;">Registrar Comprobante en Libro Diario</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- MÓDULO 2: ASIENTOS MANUALES GUIADOS -->
+        <section id="asientos-manuales" class="tab-content">
+            <div class="card">
+                <h2>Carga de Asientos Manuales Guiados</h2>
+                <form id="form-asiento-manual">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Fecha</label>
+                            <input type="date" id="manual-fecha" required>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Leyenda / Concepto</label>
+                            <select id="manual-leyenda-preset" onchange="evaluarLeyendaPreset()">
+                                <option value="Por devengamiento de sueldos y jornales">Por devengamiento de sueldos y jornales</option>
+                                <option value="Por pago de servicios (Luz/Gas/Agua)">Por pago de servicios (Luz/Gas/Agua)</option>
+                                <option value="Por devengamiento de alquileres">Por devengamiento de alquileres</option>
+                                <option value="Por aporte de capital inicial">Por aporte de capital inicial</option>
+                                <option value="OTRO">Otro concepto (Personalizado)...</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="grp-leyenda-custom" style="display:none; grid-column: span 3;">
+                            <label>Escriba el concepto personalizado</label>
+                            <input type="text" id="manual-leyenda-custom" placeholder="Ej: Registro de gastos varios">
+                        </div>
+                    </div>
+
+                    <div class="card" style="background: #f1f5f9;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+                            <label style="font-weight:700; color:var(--primary); font-size:0.85rem;">Renglones del Asiento</label>
+                            <button type="button" class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size:0.75rem;" onclick="agregarRenglonManual()">+ Agregar Renglón</button>
+                        </div>
+                        <div id="contenedor-renglones-manuales"></div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem;">
+                            <div id="status-manual-balance" class="balance-status balance-ok">✔ Partida doble equilibrada</div>
+                            <div style="display:flex; gap: 1.5rem; font-size:0.85rem; font-weight:700;">
+                                <span>Debe: <span id="lbl-manual-debe">$0.00</span></span>
+                                <span>Haber: <span id="lbl-manual-haber">$0.00</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-manual" class="btn" style="width:100%; margin-top:1rem;">Registrar Asiento Manual</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- MÓDULO 3: LIBRO DIARIO CON BOTONES DE EDICIÓN / ELIMINACIÓN -->
+        <section id="diario" class="tab-content">
+            <div class="card" id="pdf-diario">
+                <div class="card-header-flex">
+                    <h2>Libro Diario General</h2>
+                    <button class="btn-pdf" onclick="exportarPDF('pdf-diario', 'Libro_Diario')">📄 Descargar PDF</button>
+                </div>
+                <table id="tabla-diario">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">Fecha</th>
+                            <th style="width: 10%;">Asiento</th>
+                            <th style="width: 45%;">Cuentas y Detalle</th>
+                            <th style="width: 12%;" class="text-right">Debe ($)</th>
+                            <th style="width: 12%;" class="text-right">Haber ($)</th>
+                            <th style="width: 11%;" class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MÓDULO 4: LIBRO MAYOR -->
+        <section id="mayor" class="tab-content">
+            <div class="card" id="pdf-mayor">
+                <div class="card-header-flex">
+                    <h2>Libro Mayor por Cuenta</h2>
+                    <button class="btn-pdf" onclick="exportarPDF('pdf-mayor', 'Libro_Mayor')">📄 Descargar PDF</button>
+                </div>
+                <div class="form-group" style="max-width: 400px; margin-bottom: 1rem;">
+                    <label>Seleccionar Cuenta Contable:</label>
+                    <select id="select-mayor" onchange="renderMayor()"></select>
+                </div>
+                <table id="tabla-mayor">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>N° Asiento</th>
+                            <th>Concepto</th>
+                            <th class="text-right">Debe ($)</th>
+                            <th class="text-right">Haber ($)</th>
+                            <th class="text-right">Saldo ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MÓDULO 5: BALANCE DE SUMAS Y SALDOS -->
+        <section id="balance" class="tab-content">
+            <div class="card" id="pdf-balance">
+                <div class="card-header-flex">
+                    <h2>Balance de Sumas y Saldos (4 Columnas)</h2>
+                    <button class="btn-pdf" onclick="exportarPDF('pdf-balance', 'Balance_Sumas_Saldos')">📄 Descargar PDF</button>
+                </div>
+                <table id="tabla-balance">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Código</th>
+                            <th rowspan="2">Cuenta Contable</th>
+                            <th colspan="2" class="text-center">Sumas</th>
+                            <th colspan="2" class="text-center">Saldos</th>
+                        </tr>
+                        <tr>
+                            <th class="text-right">Debe ($)</th>
+                            <th class="text-right">Haber ($)</th>
+                            <th class="text-right">Deudor ($)</th>
+                            <th class="text-right">Acreedor ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot>
+                        <tr style="font-weight: bold; background-color: #f8fafc;">
+                            <td colspan="2">TOTALES VALIDACIÓN PARTIDA DOBLE</td>
+                            <td id="tot-suma-debe" class="text-right">0.00</td>
+                            <td id="tot-suma-haber" class="text-right">0.00</td>
+                            <td id="tot-saldo-deudor" class="text-right">0.00</td>
+                            <td id="tot-saldo-acreedor" class="text-right">0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- MÓDULO 6: PLAN DE CUENTAS -->
+        <section id="plan-cuentas" class="tab-content">
+            <div class="card" id="pdf-plan">
+                <div class="card-header-flex">
+                    <h2>Plan de Cuentas NUA (Norma Unificada Argentina)</h2>
+                    <button class="btn-pdf" onclick="exportarPDF('pdf-plan', 'Plan_de_Cuentas_NUA')">📄 Descargar PDF</button>
+                </div>
+                <table id="tabla-plan">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Cuenta</th>
+                            <th>Categoría / Rubro</th>
+                            <th>Naturaleza</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p><strong>CET N° 3 General Roca</strong> | Tecnicatura en Administración y Gestión de las Organizaciones</p>
+        <p>Desarrollo y Adaptación TIC: <strong>Referente TIC Ricardo Iermito</strong></p>
+        <p style="font-size: 0.7rem; margin-top: 0.4rem; opacity: 0.8;">Simulador Didáctico Ejecutable | Basado en RT 54 FACPCE (NUA) y Normativa ARCA</p>
+    </footer>
+
+    <!-- INTEGRADOR FIREBASE Y LÓGICA DEL SOFTWARE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD8RiMauxXj1bz6FlraEeZjCCkcYiSisXQ",
+            authDomain: "sistema-contable-cet3.firebaseapp.com",
+            projectId: "sistema-contable-cet3",
+            storageBucket: "sistema-contable-cet3.firebasestorage.app",
+            messagingSenderId: "617631942373",
+            appId: "1:617631942373:web:93f3aa87cc9038b535f60c",
+            measurementId: "G-HQ7SSXKSN6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        // Listener de autenticación
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('lbl-usuario-activo').textContent = user.email;
+                document.getElementById('auth-modal').style.display = 'none';
+                await cargarDatosFirestore();
+                inicializarApp();
+            } else {
+                currentUser = null;
+                window.libroDiario = [];
+                document.getElementById('auth-modal').style.display = 'flex';
+            }
+        });
+
+        window.toggleAuthMode = function(mode) {
+            window.authMode = mode;
+            const title = document.getElementById('auth-title');
+            const btnSubmit = document.getElementById('auth-submit-btn');
+            
+            if (mode === 'register') {
+                title.textContent = 'Registrar Nuevo Alumno';
+                btnSubmit.textContent = 'Registrarse';
+            } else {
+                title.textContent = 'Acceso a la Plataforma NUA';
+                btnSubmit.textContent = 'Iniciar Sesión';
+            }
+        };
+
+        document.getElementById('form-auth').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+
+            try {
+                if (window.authMode === 'register') {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    alert("Cuenta registrada con éxito.");
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+            } catch (error) {
+                alert("Error de autenticación: " + error.message);
+            }
+        });
+
+        window.ingresarConGoogle = async function() {
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                alert("Error al ingresar con Google: " + error.message);
+            }
+        };
+
+        window.cerrarSesion = function() {
+            signOut(auth);
+        };
+
+        window.guardarDatosUsuario = async function() {
+            if (!currentUser) return;
+            try {
+                await setDoc(doc(db, "usuarios", currentUser.uid), {
+                    email: currentUser.email,
+                    diario: window.libroDiario
+                });
+            } catch (e) {
+                console.error("Error guardando en Firestore: ", e);
+            }
+        };
+
+        async function cargarDatosFirestore() {
+            if (!currentUser) return;
+            try {
+                const docSnap = await getDoc(doc(db, "usuarios", currentUser.uid));
+                if (docSnap.exists()) {
+                    window.libroDiario = docSnap.data().diario || [];
+                } else {
+                    window.libroDiario = [];
+                }
+            } catch (e) {
+                console.error("Error cargando Firestore: ", e);
+            }
+        }
+    </script>
+
+    <script>
+        const PLAN_CUENTAS = [
+            { codigo: "1.1.01", nombre: "Caja", categoria: "1. Activo", naturaleza: "Deudora" },
+            { codigo: "1.1.02", nombre: "Banco Nación C/C", categoria: "1. Activo", naturaleza: "Deudora" },
+            { codigo: "1.1.03", nombre: "Deudores por Ventas", categoria: "1. Activo", naturaleza: "Deudora" },
+            { codigo: "1.1.04", nombre: "Mercaderías", categoria: "1. Activo", naturaleza: "Deudora" },
+            { codigo: "1.1.05", nombre: "IVA Crédito Fiscal", categoria: "1. Activo", naturaleza: "Deudora" },
+            { codigo: "2.1.01", nombre: "Proveedores", categoria: "2. Pasivo", naturaleza: "Acreedora" },
+            { codigo: "2.1.02", nombre: "IVA Débito Fiscal", categoria: "2. Pasivo", naturaleza: "Acreedora" },
+            { codigo: "2.1.03", nombre: "Sueldos a Pagar", categoria: "2. Pasivo", naturaleza: "Acreedora" },
+            { codigo: "3.1.01", nombre: "Capital Social", categoria: "3. Patrimonio Neto", naturaleza: "Acreedora" },
+            { codigo: "4.1.01", nombre: "Ventas de Mercaderías", categoria: "4. Ingresos", naturaleza: "Acreedora" },
+            { codigo: "5.1.01", nombre: "Costo de Mercaderías Vendidas (CMV)", categoria: "5. Egresos", naturaleza: "Deudora" },
+            { codigo: "5.1.02", nombre: "Sueldos y Jornales", categoria: "5. Egresos", naturaleza: "Deudora" },
+            { codigo: "5.1.03", nombre: "Alquileres Pagados", categoria: "5. Egresos", naturaleza: "Deudora" },
+            { codigo: "5.1.04", nombre: "Servicios Generales", categoria: "5. Egresos", naturaleza: "Deudora" }
+        ];
+
+        window.authMode = 'login';
+        window.libroDiario = [];
+        let asientoEditandoIndex = null;
+
+        function reindexarAsientos() {
+            window.libroDiario.forEach((a, idx) => a.asiento = idx + 1);
+        }
+
+        function inicializarApp() {
+            document.getElementById('fecha-op').value = new Date().toISOString().split('T')[0];
+            document.getElementById('manual-fecha').value = new Date().toISOString().split('T')[0];
+            
+            renderPlanCuentas();
+            renderDiario();
+            poblarSelectMayor();
+            renderMayor();
+            renderBalance();
+            
+            document.getElementById('contenedor-pagos').innerHTML = '';
+            agregarFilaPago();
+            
+            document.getElementById('contenedor-renglones-manuales').innerHTML = '';
+            agregarRenglonManual();
+            agregarRenglonManual();
+        }
+
+        function switchTab(event, tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(event) event.currentTarget.classList.add('active');
+
+            if (tabId === 'mayor') renderMayor();
+            if (tabId === 'balance') renderBalance();
+        }
+
+        // REINICIAR EJERCICIO / DESHACER / ELIMINAR
+        function reiniciarEjercicio() {
+            if (window.libroDiario.length === 0) return alert("El Libro Diario ya está vacío.");
+            
+            if (confirm("⚠️ ¿Deseas reiniciar el ejercicio? Se borrarán los asientos.")) {
+                window.libroDiario = [];
+                window.guardarDatosUsuario();
+                renderDiario();
+                renderMayor();
+                renderBalance();
+                alert("El ejercicio ha sido reiniciado con éxito.");
+            }
+        }
+
+        function deshacerUltimoAsiento() {
+            if (window.libroDiario.length === 0) return alert("No hay asientos registrados para deshacer.");
+            if (confirm("¿Deseas eliminar el último asiento registrado?")) {
+                window.libroDiario.pop();
+                window.guardarDatosUsuario();
+                renderDiario();
+                alert("Último asiento eliminado.");
+            }
+        }
+
+        function borrarAsiento(index) {
+            if (confirm(`¿Estás seguro de borrar el Asiento N° ${window.libroDiario[index].asiento}?`)) {
+                window.libroDiario.splice(index, 1);
+                reindexarAsientos();
+                window.guardarDatosUsuario();
+                renderDiario();
+            }
+        }
+
+        function modificarAsiento(index) {
+            const asiento = window.libroDiario[index];
+            asientoEditandoIndex = index;
+            
+            switchTab(null, 'asientos-manuales');
+            document.querySelectorAll('nav button')[1].classList.add('active');
+
+            document.getElementById('manual-fecha').value = asiento.fecha;
+            document.getElementById('manual-leyenda-preset').value = 'OTRO';
+            evaluarLeyendaPreset();
+            document.getElementById('manual-leyenda-custom').value = asiento.leyenda;
+
+            const contenedor = document.getElementById('contenedor-renglones-manuales');
+            contenedor.innerHTML = '';
+
+            asiento.renglones.forEach(r => {
+                const cuentaObj = PLAN_CUENTAS.find(c => c.nombre === r.cuenta) || PLAN_CUENTAS[0];
+                const div = document.createElement('div');
+                div.className = 'asiento-row';
+
+                let catSelect = `<select class="m-cat" style="flex:1;" onchange="filtrarCuentasManual(this)">`;
+                ["1. Activo", "2. Pasivo", "3. Patrimonio Neto", "4. Ingresos", "5. Egresos"].forEach(c => {
+                    catSelect += `<option value="${c}" ${c === cuentaObj.categoria ? 'selected' : ''}>${c}</option>`;
+                });
+                catSelect += `</select>`;
+
+                const esDebe = r.debe > 0;
+                const monto = esDebe ? r.debe : r.haber;
+
+                div.innerHTML = `
+                    ${catSelect}
+                    <select class="m-cuenta" style="flex:2;"></select>
+                    <select class="m-tipo" style="flex:1;" onchange="calcularTotalesManual()">
+                        <option value="DEBE" ${esDebe ? 'selected' : ''}>Debe</option>
+                        <option value="HABER" ${!esDebe ? 'selected' : ''}>Haber</option>
+                    </select>
+                    <input type="number" class="m-monto" style="flex:1;" step="0.01" min="0.01" value="${monto}" oninput="calcularTotalesManual()" required>
+                    <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="this.parentElement.remove(); calcularTotalesManual();">X</button>
+                `;
+                contenedor.appendChild(div);
+                filtrarCuentasManual(div.querySelector('.m-cat'));
+                div.querySelector('.m-cuenta').value = r.cuenta;
+            });
+
+            document.getElementById('btn-submit-manual').textContent = `Guardar Cambios en Asiento N° ${asiento.asiento}`;
+            calcularTotalesManual();
+        }
+
+        // CONTROL DE COMPRAS Y VENTAS
+        function alCambiarTipoOp() {
+            const op = document.getElementById('tipo-operacion').value;
+            document.getElementById('grp-cmv').style.display = op === 'VENTA' ? 'flex' : 'none';
+            document.getElementById('contenedor-pagos').innerHTML = '';
+            agregarFilaPago();
+            calcularTotalesOp();
+        }
+
+        function agregarFilaPago() {
+            const op = document.getElementById('tipo-operacion').value;
+            const contenedor = document.getElementById('contenedor-pagos');
+            const opciones = op === 'COMPRA' ? 
+                ['Caja', 'Banco Nación C/C', 'Proveedores'] : 
+                ['Caja', 'Banco Nación C/C', 'Deudores por Ventas'];
+
+            const div = document.createElement('div');
+            div.className = 'pago-row';
+            let select = `<select class="pago-cuenta" style="flex:2;">`;
+            opciones.forEach(c => select += `<option value="${c}">${c}</option>`);
+            select += `</select>`;
+
+            div.innerHTML = `${select}<input type="number" class="pago-monto" style="flex:1;" step="0.01" min="0" placeholder="Monto $" oninput="calcularTotalesOp()" required>
+            <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="this.parentElement.remove(); calcularTotalesOp();">X</button>`;
+            contenedor.appendChild(div);
+        }
+
+        function calcularTotalesOp() {
+            const neto = parseFloat(document.getElementById('monto-neto').value) || 0;
+            const alicuota = parseFloat(document.getElementById('alicuota-iva').value) || 0;
+            const total = neto + (neto * alicuota);
+            
+            document.getElementById('lbl-total-op').textContent = `$${total.toFixed(2)}`;
+
+            let totalPagos = 0;
+            document.querySelectorAll('.pago-monto').forEach(i => totalPagos += parseFloat(i.value) || 0);
+            document.getElementById('lbl-total-pagos').textContent = `$${totalPagos.toFixed(2)}`;
+
+            const status = document.getElementById('status-op-balance');
+            const dif = Math.abs(total - totalPagos);
+
+            if (dif < 0.01 && total > 0) {
+                status.className = "balance-status balance-ok";
+                status.textContent = "✔ Medios de pago balanceados";
+            } else {
+                status.className = "balance-status balance-error";
+                status.textContent = `❌ Desbalance: Diferencia de $${dif.toFixed(2)}`;
+            }
+
+            return { neto, iva: neto * alicuota, total, totalPagos };
+        }
+
+        document.getElementById('form-operacion').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const { neto, iva, total, totalPagos } = calcularTotalesOp();
+            const tipo = document.getElementById('tipo-operacion').value;
+            const fecha = document.getElementById('fecha-op').value;
+            const comp = document.getElementById('tipo-comprobante').value;
+
+            if (Math.abs(total - totalPagos) > 0.01) return alert("Error de Carga: El total de los medios de pago debe coincidir exactamente con el total de la operación.");
+
+            let renglones = [];
+            const pagos = Array.from(document.querySelectorAll('.pago-row')).map(r => ({
+                cuenta: r.querySelector('.pago-cuenta').value,
+                monto: parseFloat(r.querySelector('.pago-monto').value) || 0
+            }));
+
+            if (tipo === 'COMPRA') {
+                renglones.push({ cuenta: 'Mercaderías', debe: neto, haber: 0 });
+                if (iva > 0) renglones.push({ cuenta: 'IVA Crédito Fiscal', debe: iva, haber: 0 });
+                pagos.forEach(p => renglones.push({ cuenta: p.cuenta, debe: 0, haber: p.monto }));
+            } else {
+                pagos.forEach(p => renglones.push({ cuenta: p.cuenta, debe: p.monto, haber: 0 }));
+                renglones.push({ cuenta: 'Ventas de Mercaderías', debe: 0, haber: neto });
+                if (iva > 0) renglones.push({ cuenta: 'IVA Débito Fiscal', debe: 0, haber: iva });
+
+                const cmv = parseFloat(document.getElementById('monto-cmv').value) || 0;
+                if (cmv > 0) {
+                    renglones.push({ cuenta: 'Costo de Mercaderías Vendidas (CMV)', debe: cmv, haber: 0 });
+                    renglones.push({ cuenta: 'Mercaderías', debe: 0, haber: cmv });
+                }
+            }
+
+            window.libroDiario.push({ asiento: window.libroDiario.length + 1, fecha, leyenda: `Por ${tipo.toLowerCase()} según ${comp}`, renglones });
+            window.guardarDatosUsuario();
+            renderDiario();
+            alert("Operación registrada correctamente.");
+            this.reset();
+            alCambiarTipoOp();
+        });
+
+        // CONTROL DE ASIENTOS MANUALES
+        function evaluarLeyendaPreset() {
+            const v = document.getElementById('manual-leyenda-preset').value;
+            document.getElementById('grp-leyenda-custom').style.display = v === 'OTRO' ? 'flex' : 'none';
+        }
+
+        function agregarRenglonManual() {
+            const contenedor = document.getElementById('contenedor-renglones-manuales');
+            const div = document.createElement('div');
+            div.className = 'asiento-row';
+
+            let catSelect = `<select class="m-cat" style="flex:1;" onchange="filtrarCuentasManual(this)">`;
+            const categorias = ["1. Activo", "2. Pasivo", "3. Patrimonio Neto", "4. Ingresos", "5. Egresos"];
+            categorias.forEach(c => catSelect += `<option value="${c}">${c}</option>`);
+            catSelect += `</select>`;
+
+            div.innerHTML = `
+                ${catSelect}
+                <select class="m-cuenta" style="flex:2;"></select>
+                <select class="m-tipo" style="flex:1;" onchange="calcularTotalesManual()">
+                    <option value="DEBE">Debe</option>
+                    <option value="HABER">Haber</option>
+                </select>
+                <input type="number" class="m-monto" style="flex:1;" step="0.01" min="0.01" placeholder="Monto $" oninput="calcularTotalesManual()" required>
+                <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="this.parentElement.remove(); calcularTotalesManual();">X</button>
+            `;
+            contenedor.appendChild(div);
+            filtrarCuentasManual(div.querySelector('.m-cat'));
+        }
+
+        function filtrarCuentasManual(selectCat) {
+            const cat = selectCat.value;
+            const selectCuenta = selectCat.parentElement.querySelector('.m-cuenta');
+            selectCuenta.innerHTML = '';
+            PLAN_CUENTAS.filter(c => c.categoria === cat).forEach(c => {
+                selectCuenta.innerHTML += `<option value="${c.nombre}">${c.nombre}</option>`;
+            });
+        }
+
+        function calcularTotalesManual() {
+            let totDebe = 0, totHaber = 0;
+            document.querySelectorAll('.asiento-row').forEach(r => {
+                const tipo = r.querySelector('.m-tipo').value;
+                const monto = parseFloat(r.querySelector('.m-monto').value) || 0;
+                if (tipo === 'DEBE') totDebe += monto;
+                else totHaber += monto;
+            });
+
+            document.getElementById('lbl-manual-debe').textContent = `$${totDebe.toFixed(2)}`;
+            document.getElementById('lbl-manual-haber').textContent = `$${totHaber.toFixed(2)}`;
+
+            const status = document.getElementById('status-manual-balance');
+            const dif = Math.abs(totDebe - totHaber);
+
+            if (dif < 0.01 && totDebe > 0) {
+                status.className = "balance-status balance-ok";
+                status.textContent = "✔ Partida doble equilibrada (Debe = Haber)";
+            } else {
+                status.className = "balance-status balance-error";
+                status.textContent = `❌ Error de Carga: Desbalance de $${dif.toFixed(2)}`;
+            }
+
+            return { totDebe, totHaber };
+        }
+
+        document.getElementById('form-asiento-manual').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const { totDebe, totHaber } = calcularTotalesManual();
+            if (Math.abs(totDebe - totHaber) > 0.01 || totDebe === 0) {
+                return alert("Error de Partida Doble: El total cargado en el Debe debe ser igual al total cargado en el Haber.");
+            }
+
+            const fecha = document.getElementById('manual-fecha').value;
+            const preset = document.getElementById('manual-leyenda-preset').value;
+            const leyenda = preset === 'OTRO' ? document.getElementById('manual-leyenda-custom').value : preset;
+
+            let renglones = [];
+            document.querySelectorAll('.asiento-row').forEach(r => {
+                const cuenta = r.querySelector('.m-cuenta').value;
+                const tipo = r.querySelector('.m-tipo').value;
+                const monto = parseFloat(r.querySelector('.m-monto').value) || 0;
+                renglones.push({ cuenta, debe: tipo === 'DEBE' ? monto : 0, haber: tipo === 'HABER' ? monto : 0 });
+            });
+
+            if (asientoEditandoIndex !== null) {
+                window.libroDiario[asientoEditandoIndex] = { asiento: asientoEditandoIndex + 1, fecha, leyenda, renglones };
+                asientoEditandoIndex = null;
+                document.getElementById('btn-submit-manual').textContent = "Registrar Asiento Manual";
+                alert("Asiento modificado con éxito.");
+            } else {
+                window.libroDiario.push({ asiento: window.libroDiario.length + 1, fecha, leyenda, renglones });
+                alert("Asiento manual registrado con éxito.");
+            }
+
+            window.guardarDatosUsuario();
+            renderDiario();
+            this.reset();
+            document.getElementById('contenedor-renglones-manuales').innerHTML = '';
+            agregarRenglonManual();
+            agregarRenglonManual();
+        });
+
+        // TABLAS CONTABLES
+        function renderPlanCuentas() {
+            const tbody = document.querySelector('#tabla-plan tbody');
+            tbody.innerHTML = '';
+            PLAN_CUENTAS.forEach(c => {
+                tbody.innerHTML += `<tr><td><strong>${c.codigo}</strong></td><td>${c.nombre}</td><td>${c.categoria}</td><td>${c.naturaleza}</td></tr>`;
+            });
+        }
+
+        function renderDiario() {
+            const tbody = document.querySelector('#tabla-diario tbody');
+            tbody.innerHTML = '';
+            
+            if (window.libroDiario.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--text-muted); padding:2rem;">No hay asientos registrados aún.</td></tr>`;
+                return;
+            }
+
+            window.libroDiario.forEach((a, idx) => {
+                tbody.innerHTML += `
+                    <tr style="background:#e2e8f0; font-weight:600;">
+                        <td>${a.fecha}</td>
+                        <td>N° ${a.asiento}</td>
+                        <td colspan="3">${a.leyenda}</td>
+                        <td class="text-center">
+                            <button class="btn btn-warning" style="padding:0.1rem 0.4rem; font-size:0.7rem;" onclick="modificarAsiento(${idx})">✏️ Modificar</button>
+                            <button class="btn btn-danger" style="padding:0.1rem 0.4rem; font-size:0.7rem;" onclick="borrarAsiento(${idx})">🗑️ Borrar</button>
+                        </td>
+                    </tr>`;
+                
+                a.renglones.forEach(r => {
+                    const esHaber = r.haber > 0;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td></td>
+                            <td></td>
+                            <td style="padding-left:${esHaber ? '2.5rem' : '1rem'}">${esHaber ? 'a ' : ''}${r.cuenta}</td>
+                            <td class="text-right">${r.debe > 0 ? '$ ' + r.debe.toFixed(2) : ''}</td>
+                            <td class="text-right">${r.haber > 0 ? '$ ' + r.haber.toFixed(2) : ''}</td>
+                            <td></td>
+                        </tr>`;
+                });
+            });
+        }
+
+        function poblarSelectMayor() {
+            const select = document.getElementById('select-mayor');
+            select.innerHTML = '';
+            PLAN_CUENTAS.forEach(c => select.innerHTML += `<option value="${c.nombre}">${c.codigo} - ${c.nombre}</option>`);
+        }
+
+        function renderMayor() {
+            const cta = document.getElementById('select-mayor').value;
+            const tbody = document.querySelector('#tabla-mayor tbody');
+            tbody.innerHTML = '';
+            if (!cta) return;
+
+            const cuentaObj = PLAN_CUENTAS.find(c => c.nombre === cta);
+            let saldo = 0;
+
+            window.libroDiario.forEach(a => {
+                a.renglones.forEach(r => {
+                    if (r.cuenta === cta) {
+                        saldo += cuentaObj.naturaleza === 'Deudora' ? (r.debe - r.haber) : (r.haber - r.debe);
+                        tbody.innerHTML += `<tr><td>${a.fecha}</td><td>${a.asiento}</td><td>${a.leyenda}</td><td class="text-right">${r.debe > 0 ? '$ ' + r.debe.toFixed(2) : '-'}</td><td class="text-right">${r.haber > 0 ? '$ ' + r.haber.toFixed(2) : '-'}</td><td class="text-right"><strong>$ ${saldo.toFixed(2)}</strong></td></tr>`;
+                    }
+                });
+            });
+            if (!tbody.innerHTML) tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--text-muted)">Sin movimientos registrados.</td></tr>`;
+        }
+
+        function renderBalance() {
+            const tbody = document.querySelector('#tabla-balance tbody');
+            tbody.innerHTML = '';
+            let totDebe = 0, totHaber = 0, totDeudor = 0, totAcreedor = 0;
+
+            PLAN_CUENTAS.forEach(c => {
+                let sDebe = 0, sHaber = 0;
+                window.libroDiario.forEach(a => {
+                    a.renglones.forEach(r => {
+                        if (r.cuenta === c.nombre) { sDebe += r.debe; sHaber += r.haber; }
+                    });
+                });
+
+                if (sDebe > 0 || sHaber > 0) {
+                    let sDeudor = 0, sAcreedor = 0;
+                    const diff = sDebe - sHaber;
+                    if (diff > 0) sDeudor = diff; else sAcreedor = Math.abs(diff);
+
+                    totDebe += sDebe; totHaber += sHaber; totDeudor += sDeudor; totAcreedor += sAcreedor;
+                    tbody.innerHTML += `<tr><td>${c.codigo}</td><td>${c.nombre}</td><td class="text-right">$ ${sDebe.toFixed(2)}</td><td class="text-right">$ ${sHaber.toFixed(2)}</td><td class="text-right">$ ${sDeudor.toFixed(2)}</td><td class="text-right">$ ${sAcreedor.toFixed(2)}</td></tr>`;
+                }
+            });
+
+            document.getElementById('tot-suma-debe').textContent = `$ ${totDebe.toFixed(2)}`;
+            document.getElementById('tot-suma-haber').textContent = `$ ${totHaber.toFixed(2)}`;
+            document.getElementById('tot-saldo-deudor').textContent = `$ ${totDeudor.toFixed(2)}`;
+            document.getElementById('tot-saldo-acreedor').textContent = `$ ${totAcreedor.toFixed(2)}`;
+        }
+
+        function exportarBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(window.libroDiario));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Backup_Contable.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarBackupJSON(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    window.libroDiario = JSON.parse(e.target.result);
+                    window.guardarDatosUsuario();
+                    renderDiario();
+                    alert("Copia de seguridad restaurada con éxito.");
+                } catch(err) { alert("Archivo de backup no válido."); }
+            };
+            fileReader.readAsText(event.target.files[0]);
+        }
+
+        function exportarPDF(elementId, nombre) {
+            const el = document.getElementById(elementId);
+            const opt = { margin: [0.5, 0.5], filename: `${nombre}.pdf`, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+            html2pdf().set(opt).from(el).save();
+        }
+    </script>
+</body>
+</html>
