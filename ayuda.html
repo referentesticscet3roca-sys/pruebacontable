@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Referente TIC Ricardo Iermito">
+    <title>Centro de Ayuda - Sistema Contable NUA | CET N° 3</title>
+    <!-- MathJax para formateo de fórmulas contables -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0f766e;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.6; }
+
+        header { background-color: var(--primary); color: white; padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .header-brand { display: flex; align-items: center; gap: 1rem; }
+        .header-brand img { height: 50px; background: white; padding: 2px; border-radius: 4px; }
+        .header-title h1 { font-size: 1.4rem; font-weight: 700; }
+        .header-title p { font-size: 0.85rem; opacity: 0.9; }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; display: grid; grid-template-columns: 260px 1fr; gap: 2rem; }
+        @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+
+        /* Menú Lateral */
+        .sidebar { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; position: sticky; top: 1.5rem; height: fit-content; }
+        .sidebar h3 { font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; letter-spacing: 0.5px; }
+        .sidebar ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+        .sidebar a { text-decoration: none; color: var(--text-main); font-size: 0.9rem; font-weight: 600; padding: 0.5rem 0.75rem; border-radius: 6px; display: block; transition: all 0.2s; }
+        .sidebar a:hover { background-color: #eff6ff; color: var(--primary-light); }
+
+        /* Tarjetas de Contenido */
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); scroll-margin-top: 1.5rem; }
+        .card h2 { font-size: 1.2rem; color: var(--primary); margin-bottom: 0.75rem; border-bottom: 2px solid var(--bg-main); padding-bottom: 0.4rem; }
+
+        /* Componentes Didácticos */
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-right: 0.3rem; }
+        .badge-activo { background: #dbeafe; color: #1e40af; }
+        .badge-pasivo { background: #fee2e2; color: #991b1b; }
+        .badge-pn { background: #fef3c7; color: #92400e; }
+        .badge-resultado { background: #f3e8ff; color: #6b21a8; }
+
+        .callout { border-left: 4px solid var(--primary-light); background: #eff6ff; padding: 1rem; border-radius: 0 6px 6px 0; margin: 1rem 0; font-size: 0.9rem; }
+        .callout-warning { border-left-color: #d97706; background: #fffbeb; }
+
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.85rem; }
+        th, td { padding: 0.6rem; border: 1px solid var(--border); text-align: left; }
+        th { background: #f1f5f9; }
+
+        details { background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 0.5rem; }
+        summary { font-weight: 700; color: var(--primary); cursor: pointer; font-size: 0.9rem; }
+        details p { font-size: 0.85rem; margin-top: 0.5rem; color: var(--text-muted); }
+
+        footer { background: #0f172a; color: white; text-align: center; padding: 1.5rem; margin-top: 3rem; font-size: 0.8rem; }
+        footer strong { color: #60a5fa; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-brand">
+            <img src="logo.png" alt="Escudo CET N° 3" onerror="this.style.display='none'">
+            <div class="header-title">
+                <h1>Documentación y Centro de Ayuda NUA</h1>
+                <p>CET N° 3 General Roca | Tecnicatura en Administración y Gestión</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- MENÚ LATERAL DE NAVEGACIÓN RÁPIDA -->
+        <aside class="sidebar">
+            <h3>Índice de Contenido</h3>
+            <ul>
+                <li><a href="#proposito">🎯 Propósito Didáctico</a></li>
+                <li><a href="#clasificacion">📐 Clasificación de Cuentas</a></li>
+                <li><a href="#compras-ventas">🛒 Compras, Ventas e IVA</a></li>
+                <li><a href="#cmv">📦 Cálculo del CMV</a></li>
+                <li><a href="#manuales">✏️ Asientos Manuales</a></li>
+                <li><a href="#informes">📊 Libros e Informes</a></li>
+                <li><a href="#faq">❓ Preguntas Frecuentes</a></li>
+            </ul>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL DE CONTENIDO -->
+        <main>
+            
+            <section id="proposito" class="card">
+                <h2>🎯 Propósito Didáctico y Normativa</h2>
+                <p>El <strong>Sistema Contable NUA</strong> es una herramienta pedagógica diseñada para simular la práctica profesional de registración contable. El sistema aplica la <strong>Norma Unificada Argentina (RT 54 FACPCE)</strong> y cumple con los requerimientos técnicos exigidos por el organismo recaudador nacional (ARCA / AFIP).</p>
+                
+                <div class="callout">
+                    <strong>💡 Control de Validaciones:</strong> El simulador no permite guardar asientos desbalanceados. Si cometés un error en el cálculo del IVA, la suma del Debe o los medios de pago, el sistema indicará el desbalance y bloqueará el registro para garantizar el aprendizaje del principio de Partida Doble.
+                </div>
+            </section>
+
+            <section id="clasificacion" class="card">
+                <h2>📐 Clasificación y Naturaleza de Cuentas</h2>
+                <p>El Plan de Cuentas integrado asigna a cada cuenta una naturaleza para determinar cómo incrementa o disminuye su saldo:</p>
+                
+                <table style="margin-top:1rem;">
+                    <thead>
+                        <tr>
+                            <th>Categoría</th>
+                            <th>Naturaleza</th>
+                            <th>Comportamiento</th>
+                            <th>Ejemplos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge badge-activo">1. Activo</span></td>
+                            <td>Deudora</td>
+                            <td>Aumenta por el <strong>Debe</strong> / Disminuye por el <strong>Haber</strong></td>
+                            <td>Caja, Banco C/C, Mercaderías, IVA Crédito Fiscal</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-pasivo">2. Pasivo</span></td>
+                            <td>Acreedora</td>
+                            <td>Aumenta por el <strong>Haber</strong> / Disminuye por el <strong>Debe</strong></td>
+                            <td>Proveedores, IVA Débito Fiscal, Sueldos a Pagar</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-pn">3. Patrim. Neto</span></td>
+                            <td>Acreedora</td>
+                            <td>Aumenta por el <strong>Haber</strong> / Disminuye por el <strong>Debe</strong></td>
+                            <td>Capital Social</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-resultado">4. Ingresos</span></td>
+                            <td>Acreedora</td>
+                            <td>Se acredita en el <strong>Haber</strong></td>
+                            <td>Ventas de Mercaderías</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-resultado">5. Egresos</span></td>
+                            <td>Deudora</td>
+                            <td>Se debita en el <strong>Debe</strong></td>
+                            <td>CMV, Sueldos y Jornales, Alquileres Pagados</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="compras-ventas" class="card">
+                <h2>🛒 Operaciones de Compras, Ventas e IVA</h2>
+                <p>En el módulo operativo, el cálculo del Impuesto al Valor Agregado se procesa de forma automática:</p>
+                
+                <div style="background:#f8fafc; padding:1rem; border-radius:6px; margin: 0.75rem 0;">
+                    <p><strong>Fórmulas del Módulo:</strong></p>
+                    $$\text{IVA} = \text{Neto Gravado} \times \text{Alícuota } (21\% \text{ o } 10.5\%)$$
+                    $$\text{Total Operación} = \text{Neto Gravado} + \text{IVA}$$
+                </div>
+
+                <ul style="margin-left:1.2rem; font-size:0.9rem;">
+                    <li><strong>Compras:</strong> Generan <span class="badge badge-activo">IVA Crédito Fiscal</span> (Debe), representando un derecho a favor.</li>
+                    <li><strong>Ventas:</strong> Generan <span class="badge badge-pasivo">IVA Débito Fiscal</span> (Haber), representando una obligación tributaria.</li>
+                </ul>
+            </section>
+
+            <section id="cmv" class="card">
+                <h2>📦 Cálculo y Registración del CMV</h2>
+                <p>El <strong>Costo de Mercadería Vendida (CMV)</strong> representa el valor de adquisición original de los productos comercializados.</p>
+                <div class="callout callout-warning">
+                    <strong>⚠️ Importante en Ventas:</strong> Al registrar una venta, si ingresas un monto en la casilla "Costo de Mercadería Vendida", el sistema desdobla automáticamente el asiento en el Libro Diario:
+                    <ul style="margin-top:0.5rem; margin-left: 1.2rem;">
+                        <li>Debita la cuenta de egreso: <strong>5.1.01 Costo de Mercaderías Vendidas (CMV)</strong></li>
+                        <li>Acredita la cuenta de activo: <strong>1.1.04 Mercaderías</strong></li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="manuales" class="card">
+                <h2>✏️ Registración de Asientos Manuales</h2>
+                <p>Usa este módulo para devengamientos de sueldos, servicios, alquileres o aportes iniciales de capital. Debes asegurar manualmente la igualdad de partida doble:</p>
+                $$\sum \text{Debe} = \sum \text{Haber}$$
+            </section>
+
+            <section id="informes" class="card">
+                <h2>📊 Emisión de Libros e Informes</h2>
+                <p>Todos los reportes generados pueden exportarse a **PDF** en formato horizontal listo para impresión o entrega digital:</p>
+                <ul style="margin-left: 1.2rem; font-size: 0.9rem; margin-top: 0.5rem;">
+                    <li><strong>Libro Diario:</strong> Presentación cronológica con botones individuales para editar o borrar asientos.</li>
+                    <li><strong>Libro Mayor:</strong> Filtrado por cuenta contable individual con cálculo de saldo dinámico acumulado.</li>
+                    <li><strong>Sumas y Saldos:</strong> Balance de comprobación de 4 columnas que valida el cierre contable global.</li>
+                </ul>
+            </section>
+
+            <section id="faq" class="card">
+                <h2>❓ Preguntas Frecuentes</h2>
+                
+                <details>
+                    <summary>¿Por qué el sistema muestra una alerta en rojo y no me deja guardar?</summary>
+                    <p>El sistema valida en tiempo real que los importes ingresados cierren perfectamente. En operaciones comerciales, el total de medios de pago/cobro debe ser exacto al total de la factura. En asientos manuales, el Debe debe ser igual al Haber.</p>
+                </details>
+
+                <details>
+                    <summary>¿Dónde se guardan mis ejercicios contables?</summary>
+                    <p>Si iniciaste sesión, tus asientos se guardan automáticamente en la nube (Firebase). Además, podés presionar "💾 Guardar Backup (.JSON)" para descargar una copia a tu computadora y restaurarla más tarde.</p>
+                </details>
+
+                <details>
+                    <summary>¿Puedo modificar un asiento registrado por error?</summary>
+                    <p>Sí. Desde la pestaña "Libro Diario", haz clic en el botón amarillo "✏️ Modificar". El sistema cargará el asiento en la pantalla de edición para que realices los ajustes necesarios.</p>
+                </details>
+            </section>
+
+        </main>
+    </div>
+
+    <footer>
+        <p><strong>CET N° 3 General Roca</strong> | Tecnicatura en Administración y Gestión de las Organizaciones</p>
+        <p>Desarrollo y Adaptación TIC: <strong>Referente TIC Ricardo Iermito</strong></p>
+    </footer>
+
+</body>
+</html>

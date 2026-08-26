@@ -6,6 +6,10 @@
     <meta name="author" content="Referente TIC Ricardo Iermito">
     <meta name="description" content="Sistema de Simulación Contable NUA - CET N° 3 General Roca">
     <title>Sistema Contable NUA - CET N° 3</title>
+    
+    <!-- FAVICON -->
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    
     <!-- Librerías Externas via CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
@@ -35,10 +39,13 @@
         .user-bar { background-color: #0f172a; color: white; padding: 0.5rem 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
         .user-info span { font-weight: 600; color: #60a5fa; }
 
-        nav { background-color: white; border-bottom: 1px solid var(--border); display: flex; gap: 0.5rem; padding: 0 2rem; overflow-x: auto; }
+        nav { background-color: white; border-bottom: 1px solid var(--border); display: flex; gap: 0.5rem; padding: 0 2rem; overflow-x: auto; align-items: center; }
         nav button { background: none; border: none; padding: 1rem 1.25rem; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
         nav button:hover { color: var(--primary-light); }
         nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .btn-help-nav { margin-left: auto; text-decoration: none; background-color: var(--secondary); color: white; padding: 0.45rem 0.85rem; border-radius: 4px; font-size: 0.85rem; font-weight: 600; transition: background 0.2s; white-space: nowrap; }
+        .btn-help-nav:hover { background-color: #0d9488; }
 
         main { flex: 1; padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; width: 100%; }
         .tab-content { display: none; }
@@ -62,7 +69,7 @@
         .btn-google:hover { background-color: #d93025; }
         .btn-pdf { background-color: #dc2626; color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 4px; border: none; cursor: pointer; }
 
-        .pago-row, .asiento-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .pago-row, .asiento-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; }
 
         /* ALERTAS DE BALANCEO Y ERROR DE CARGA */
         .balance-status { font-weight: 700; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.85rem; }
@@ -78,7 +85,6 @@
         .auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); display: flex; justify-content: center; align-items: center; z-index: 1000; }
         .auth-box { background: white; border-radius: 8px; width: 100%; max-width: 400px; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
         .auth-box h2 { text-align: center; color: var(--primary); margin-bottom: 1rem; }
-        .auth-link { display: block; text-align: center; font-size: 0.8rem; color: var(--primary-light); margin-top: 0.8rem; cursor: pointer; text-decoration: underline; }
 
         footer { background-color: #0f172a; color: white; text-align: center; padding: 1.25rem; margin-top: auto; font-size: 0.8rem; }
         footer strong { color: #60a5fa; }
@@ -144,6 +150,8 @@
         <button onclick="switchTab(event, 'mayor')">4. Libro Mayor</button>
         <button onclick="switchTab(event, 'balance')">5. Sumas y Saldos</button>
         <button onclick="switchTab(event, 'plan-cuentas')">6. Plan de Cuentas</button>
+        <!-- BOTÓN DE CENTRO DE AYUDA (NUEVA PESTAÑA) -->
+        <a href="ayuda.html" target="_blank" class="btn-help-nav">❓ Centro de Ayuda</a>
     </nav>
 
     <main>
@@ -190,7 +198,7 @@
                         </div>
                     </div>
 
-                    <!-- DESGLOSE DE PAGO Y INDICADOR DE ERROR DE BALANCEO -->
+                    <!-- DESGLOSE DE PAGO -->
                     <div class="card" style="background: #f1f5f9; margin-top: 1rem;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
                             <label style="font-weight:700; color:var(--primary); font-size:0.85rem;">Medios de Pago / Cobro</label>
@@ -256,7 +264,7 @@
             </div>
         </section>
 
-        <!-- MÓDULO 3: LIBRO DIARIO CON BOTONES DE EDICIÓN / ELIMINACIÓN -->
+        <!-- MÓDULO 3: LIBRO DIARIO -->
         <section id="diario" class="tab-content">
             <div class="card" id="pdf-diario">
                 <div class="card-header-flex">
@@ -532,7 +540,6 @@
             if (tabId === 'balance') renderBalance();
         }
 
-        // REINICIAR EJERCICIO / DESHACER / ELIMINAR
         function reiniciarEjercicio() {
             if (window.libroDiario.length === 0) return alert("El Libro Diario ya está vacío.");
             
@@ -622,6 +629,17 @@
             calcularTotalesOp();
         }
 
+        function evaluarPagoPersonalizado(selectElem) {
+            const inputCustom = selectElem.parentElement.querySelector('.pago-custom');
+            if (selectElem.value === 'CUSTOM') {
+                inputCustom.style.display = 'block';
+                inputCustom.required = true;
+            } else {
+                inputCustom.style.display = 'none';
+                inputCustom.required = false;
+            }
+        }
+
         function agregarFilaPago() {
             const op = document.getElementById('tipo-operacion').value;
             const contenedor = document.getElementById('contenedor-pagos');
@@ -631,12 +649,18 @@
 
             const div = document.createElement('div');
             div.className = 'pago-row';
-            let select = `<select class="pago-cuenta" style="flex:2;">`;
+            
+            let select = `<select class="pago-cuenta" style="flex:2;" onchange="evaluarPagoPersonalizado(this)">`;
             opciones.forEach(c => select += `<option value="${c}">${c}</option>`);
+            select += `<option value="CUSTOM">OTRO (Personalizado)...</option>`;
             select += `</select>`;
 
-            div.innerHTML = `${select}<input type="number" class="pago-monto" style="flex:1;" step="0.01" min="0" placeholder="Monto $" oninput="calcularTotalesOp()" required>
-            <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="this.parentElement.remove(); calcularTotalesOp();">X</button>`;
+            div.innerHTML = `
+                ${select}
+                <input type="text" class="pago-custom" style="flex:2; display:none;" placeholder="Nombre de cuenta personalizada">
+                <input type="number" class="pago-monto" style="flex:1;" step="0.01" min="0" placeholder="Monto $" oninput="calcularTotalesOp()" required>
+                <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="this.parentElement.remove(); calcularTotalesOp();">X</button>
+            `;
             contenedor.appendChild(div);
         }
 
@@ -675,10 +699,14 @@
             if (Math.abs(total - totalPagos) > 0.01) return alert("Error de Carga: El total de los medios de pago debe coincidir exactamente con el total de la operación.");
 
             let renglones = [];
-            const pagos = Array.from(document.querySelectorAll('.pago-row')).map(r => ({
-                cuenta: r.querySelector('.pago-cuenta').value,
-                monto: parseFloat(r.querySelector('.pago-monto').value) || 0
-            }));
+            const pagos = Array.from(document.querySelectorAll('.pago-row')).map(r => {
+                const sel = r.querySelector('.pago-cuenta').value;
+                const cust = r.querySelector('.pago-custom').value.trim();
+                return {
+                    cuenta: sel === 'CUSTOM' ? (cust || 'Otras Cuentas') : sel,
+                    monto: parseFloat(r.querySelector('.pago-monto').value) || 0
+                };
+            });
 
             if (tipo === 'COMPRA') {
                 renglones.push({ cuenta: 'Mercaderías', debe: neto, haber: 0 });
@@ -869,7 +897,8 @@
             window.libroDiario.forEach(a => {
                 a.renglones.forEach(r => {
                     if (r.cuenta === cta) {
-                        saldo += cuentaObj.naturaleza === 'Deudora' ? (r.debe - r.haber) : (r.haber - r.debe);
+                        const esDeudora = cuentaObj ? cuentaObj.naturaleza === 'Deudora' : true;
+                        saldo += esDeudora ? (r.debe - r.haber) : (r.haber - r.debe);
                         tbody.innerHTML += `<tr><td>${a.fecha}</td><td>${a.asiento}</td><td>${a.leyenda}</td><td class="text-right">${r.debe > 0 ? '$ ' + r.debe.toFixed(2) : '-'}</td><td class="text-right">${r.haber > 0 ? '$ ' + r.haber.toFixed(2) : '-'}</td><td class="text-right"><strong>$ ${saldo.toFixed(2)}</strong></td></tr>`;
                     }
                 });
