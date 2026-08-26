@@ -5,9 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Referente TIC Ricardo Iermito">
     <title>Centro de Ayuda - Sistema Contable NUA | CET N° 3</title>
-    <!-- MathJax para formateo de fórmulas contables -->
-    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    
+    <!-- Configuración y carga segura de MathJax sin dependencias externas maliciosas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
     <style>
         :root {
             --primary: #1e3a8a;
@@ -188,7 +197,7 @@
 
             <section id="informes" class="card">
                 <h2>📊 Emisión de Libros e Informes</h2>
-                <p>Todos los reportes generados pueden exportarse a **PDF** en formato horizontal listo para impresión o entrega digital:</p>
+                <p>Todos los reportes generados pueden exportarse a <strong>PDF</strong> en formato horizontal listo para impresión o entrega digital:</p>
                 <ul style="margin-left: 1.2rem; font-size: 0.9rem; margin-top: 0.5rem;">
                     <li><strong>Libro Diario:</strong> Presentación cronológica con botones individuales para editar o borrar asientos.</li>
                     <li><strong>Libro Mayor:</strong> Filtrado por cuenta contable individual con cálculo de saldo dinámico acumulado.</li>
